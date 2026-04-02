@@ -28,12 +28,26 @@ const NavigationMap = () => {
   const [selectedStation, setSelectedStation] = useState(null);
   const [directions, setDirections] = useState(null);
 
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+  const apiKey = "AIzaSyAUPiIkkoXeo-Cv9IaQaUYLUKUDvnwlbj8";
 
+  // 5. Validate that the API key is being correctly read (temporary console.log)
+  console.log("Google Maps API Key detected:", apiKey ? "Loaded successfully" : "Missing");
+
+  // 6. Ensure the Google Maps API is loaded cautiously
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: apiKey,
+    googleMapsApiKey: apiKey || "", // Prevents crash if undefined, UI handles it gracefully
   });
+
+  // 4. Log meaningful errors in the console if the API fails to load
+  useEffect(() => {
+    if (!apiKey) {
+      console.error("CRITICAL ERROR: VITE_GOOGLE_MAPS_API_KEY is not defined in your .env file.");
+    }
+    if (loadError) {
+      console.error("Google Maps API failed to load. Details:", loadError);
+    }
+  }, [apiKey, loadError]);
 
   // Real-time auto-refresh stations logic mock
   const [stations] = useState(() => {
@@ -73,10 +87,54 @@ const NavigationMap = () => {
     }
   }, [activeRoute, isLoaded, setActiveRoute]);
 
+  // AI Trip Planner Listener
+  useEffect(() => {
+    if (tripPlan && window.google && isLoaded) {
+      const directionsService = new window.google.maps.DirectionsService();
+      directionsService.route(
+        {
+          origin: userLocation,
+          destination: tripPlan.destination,
+          travelMode: window.google.maps.TravelMode.DRIVING,
+        },
+        (result, status) => {
+          if (status === window.google.maps.DirectionsStatus.OK) {
+            setDirections(result);
+            setSelectedStation(null); // Just show the route without specific charging station pop-up
+          }
+        }
+      );
+    }
+  }, [tripPlan, isLoaded, userLocation]);
+
+  if (!apiKey) {
+    return (
+      <div className="glass-panel flex flex-col justify-center items-center h-full gap-3 p-6 text-center border-warning bg-opacity-20 bg-warning">
+        <AlertTriangle size={36} className="text-warning" />
+        <div>
+          <h3 className="text-white font-bold text-lg m-0">API Key Missing</h3>
+          <p className="text-text-muted text-sm mt-1 mb-0">Please set VITE_GOOGLE_MAPS_API_KEY in your .env file.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="glass-panel flex flex-col justify-center items-center h-full gap-3 p-6 text-center border-danger bg-opacity-20 bg-danger">
+        <AlertTriangle size={36} className="text-danger" />
+        <div>
+          <h3 className="text-white font-bold text-lg m-0">Map Failed to Load</h3>
+          <p className="text-text-muted text-sm mt-1 mb-0">Check console for errors. Review API key permissions & billing.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!isLoaded) return <div className="glass-panel flex-center h-full"><div className="loader text-primary">Loading Map Interface...</div></div>;
 
   return (
-    <div className="relative w-full h-full min-h-[500px] rounded-2xl overflow-hidden shadow-2xl">
+    <div className="relative w-full h-full overflow-hidden">
       <GoogleMap
         mapContainerStyle={containerStyle}
         center={userLocation}

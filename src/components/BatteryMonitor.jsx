@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Battery, BatteryMedium, BatteryLow, BatteryWarning, TrendingDown, Activity, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Battery, BatteryMedium, BatteryLow, BatteryWarning, TrendingDown, Activity, AlertTriangle, ShieldCheck, Mountain } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 // Smart Notification System (Toast)
@@ -28,6 +28,9 @@ const BatteryMonitor = () => {
     Math.floor((vehicle?.currentCharge || 0) / 10) * 10
   );
 
+  // Terrain-Aware Range Simulation State
+  const [terrainState, setTerrainState] = useState({ type: 'flat', modifier: 0 });
+
   // Add random traffic alerts for real-time feel
   useEffect(() => {
     const trafficTimer = setTimeout(() => {
@@ -50,7 +53,22 @@ const BatteryMonitor = () => {
       });
     }, 4000); 
 
-    return () => clearInterval(interval);
+    // Simulate Terrain Changes
+    const terrainInterval = setInterval(() => {
+      const rand = Math.random();
+      if (rand < 0.3) {
+        setTerrainState({ type: 'downhill', modifier: Math.random() * 0.10 + 0.05 }); // +5% to +15%
+      } else if (rand < 0.6) {
+        setTerrainState({ type: 'uphill', modifier: -(Math.random() * 0.10 + 0.05) }); // -5% to -15%
+      } else {
+        setTerrainState({ type: 'flat', modifier: 0 });
+      }
+    }, 8000); // Change terrain every 8s
+
+    return () => {
+      clearInterval(interval);
+      clearInterval(terrainInterval);
+    };
   }, [vehicle?.currentCharge]);
 
   // Smart Context-Aware Thresholds
@@ -87,67 +105,82 @@ const BatteryMonitor = () => {
     return 'var(--danger)';
   };
 
-  const estimatedDistance = (vehicle.maxRange * (vehicle.currentCharge / 100)).toFixed(1);
+  const baseRange = vehicle.maxRange * (vehicle.currentCharge / 100);
+  const adjustedRange = baseRange * (1 + terrainState.modifier);
+  const rangeDiff = Math.abs(adjustedRange - baseRange);
 
   return (
     <>
       <ToastAlerts alerts={alerts} />
       
-      <div className={`glass-panel p-6 ${vehicle.currentCharge <= 20 ? 'battery-low-alert border-danger' : ''}`}>
-        <div className="flex justify-between items-start mb-6">
+      <div className={`glass-panel p-5 flex flex-col gap-4 ${vehicle.currentCharge <= 20 ? 'battery-low-alert border-danger' : ''}`}>
+        {/* Header */}
+        <div className="flex justify-between items-center">
           <div>
-            <h3 className="text-xl font-semibold text-text-muted mb-1">Battery Insights</h3>
-            <p className="text-sm text-text-muted">{vehicle.brand} ({vehicle.type})</p>
+            <h3 className="text-lg font-bold text-white tracking-wide flex items-center gap-2">
+              <Activity size={18} className="text-primary" /> Battery Status
+            </h3>
+            <p className="text-[11px] text-text-muted uppercase tracking-wider">{vehicle.brand} {vehicle.type}</p>
           </div>
-          <div className="w-16 h-16 rounded-full flex-center bg-dark bg-opacity-50 border border-glass">
-            {vehicle.currentCharge > 50 ? <Battery size={32} color={getBatteryColor(vehicle.currentCharge)} /> : 
-             vehicle.currentCharge > 20 ? <BatteryMedium size={32} color={getBatteryColor(vehicle.currentCharge)} /> : 
-             <BatteryWarning size={32} color={getBatteryColor(vehicle.currentCharge)} />}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="bg-dark bg-opacity-40 p-4 rounded-xl border border-glass">
-            <p className="text-sm text-text-muted mb-1">Live Charge</p>
-            <div className="flex items-end gap-2">
-              <span className="text-4xl font-bold font-heading" style={{ color: getBatteryColor(vehicle.currentCharge) }}>
-                {vehicle.currentCharge}%
-              </span>
-            </div>
-          </div>
-          <div className="bg-dark bg-opacity-40 p-4 rounded-xl border border-glass">
-            <p className="text-sm text-text-muted mb-1">Remaining Range</p>
-            <div className="flex items-end gap-2">
-              <span className="text-3xl font-bold font-heading text-text-main">
-                {estimatedDistance}
-              </span>
-              <span className="text-sm text-text-muted mb-1">km</span>
-            </div>
+          <div className="flex items-center gap-2 bg-dark bg-opacity-50 px-3 py-1.5 rounded-lg border border-glass">
+            <span className="text-2xl font-bold font-heading" style={{ color: getBatteryColor(vehicle.currentCharge) }}>
+              {vehicle.currentCharge}%
+            </span>
+            {vehicle.currentCharge > 50 ? <Battery size={20} color={getBatteryColor(vehicle.currentCharge)} className="opacity-80" /> : 
+             vehicle.currentCharge > 20 ? <BatteryMedium size={20} color={getBatteryColor(vehicle.currentCharge)} className="opacity-80" /> : 
+             <BatteryWarning size={20} color={getBatteryColor(vehicle.currentCharge)} className="opacity-80" />}
           </div>
         </div>
 
-        <div className="h-3 bg-glass rounded-full overflow-hidden mb-6 relative">
+        {/* Progress Bar */}
+        <div className="h-2 bg-dark bg-opacity-60 rounded-full overflow-hidden shadow-inner">
           <div 
-            className="h-full rounded-full transition-all duration-500 ease-out"
+            className="h-full rounded-full transition-all duration-500 ease-out relative"
             style={{ 
               width: `${vehicle.currentCharge}%`, 
               backgroundColor: getBatteryColor(vehicle.currentCharge),
-              boxShadow: `0 0 15px ${getBatteryColor(vehicle.currentCharge)}`
+              boxShadow: `0 0 10px ${getBatteryColor(vehicle.currentCharge)}`
             }} 
-          />
+          >
+            <div className="absolute top-0 right-0 bottom-0 w-8 bg-white opacity-20 blur-sm mix-blend-overlay"></div>
+          </div>
         </div>
 
-        {/* Battery Health & Trends insight */}
-        <div className="flex justify-between items-center text-sm border-t border-glass pt-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={16} color="var(--primary)" />
-            <span className="text-text-muted">Health:</span>
-            <span className="font-semibold text-primary">98% (Optimal)</span>
+        {/* Range Insights */}
+        <div className="flex justify-between items-end bg-dark bg-opacity-30 rounded-lg p-3 border border-glass border-opacity-40">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-text-muted uppercase tracking-wider mb-1">Adjusted Range</span>
+            <div className="flex items-baseline gap-1 relative">
+              <span className="text-3xl font-bold text-white font-heading">{adjustedRange.toFixed(0)}</span>
+              <span className="text-sm text-text-muted">km</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <TrendingDown size={16} color="var(--accent)" />
-            <span className="text-text-muted">Usage Trend:</span>
-            <span className="font-semibold text-accent">-14 kWh/100km</span>
+
+          <div className="flex flex-col items-end text-right">
+             <div className="flex items-center gap-1 opacity-60 mb-1">
+               <span className="text-[10px] text-text-muted uppercase tracking-wider">Base</span>
+               <span className="text-xs font-semibold">{baseRange.toFixed(0)} km</span>
+             </div>
+             {terrainState.type !== 'flat' ? (
+                <div className={`text-[11px] font-semibold flex items-center gap-1 ${terrainState.type === 'downhill' ? 'text-primary' : 'text-danger'}`}>
+                  {terrainState.type === 'downhill' ? <Mountain size={12} /> : <Mountain size={12} className="rotate-180" />}
+                  {terrainState.type === 'downhill' ? `+${rangeDiff.toFixed(0)} km Regen` : `-${rangeDiff.toFixed(0)} km Draw`}
+                </div>
+              ) : (
+                <div className="text-[11px] text-text-muted">Flat Terrain</div>
+              )}
+          </div>
+        </div>
+
+        {/* Health footer */}
+        <div className="flex justify-between items-center text-[11px] pt-1">
+          <div className="flex items-center gap-1.5 opacity-80">
+            <ShieldCheck size={14} className="text-primary" />
+            <span>98% Health</span>
+          </div>
+          <div className="flex items-center gap-1.5 opacity-80">
+            <TrendingDown size={14} className="text-accent" />
+            <span>Optimum Efficiency</span>
           </div>
         </div>
       </div>

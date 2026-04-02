@@ -59,64 +59,71 @@ const Dashboard = () => {
       )}
 
       {/* Navigation Bar */}
-      <header className="glass-nav px-6 py-4 flex justify-between items-center shrink-0">
+      <header className="glass-nav px-6 py-2 flex justify-between items-center shrink-0">
         <div className="flex items-center gap-3">
           <Zap size={28} color="var(--primary)" />
           <h2 className="text-2xl m-0 font-heading tracking-tight"><span className="text-gradient font-bold">VoltNav System</span></h2>
         </div>
         
         <div className="flex items-center gap-6">
-          <div className="hidden lg:flex flex-col text-right">
+          <div className="flex flex-col items-end text-right">
             <span className="text-sm font-semibold text-white">{user?.name}</span>
-            <span className="text-xs text-text-muted">{vehicle?.brand}</span>
+            <span className="text-xs text-text-muted" style={{ marginTop: '2px' }}>{vehicle?.brand}</span>
           </div>
           <button onClick={handleLogout} className="btn btn-outline text-sm py-2 px-4 shadow-none">
-            <LogOut size={16} /> <span className="hidden sm:inline">Power Off</span>
+            <LogOut size={16} /> <span>Power Off</span>
           </button>
         </div>
       </header>
 
       {/* Main Content Layout */}
       <main className="dashboard-layout flex-1 overflow-hidden">
-        {/* Left Side: Stats, Insights & Planning (Scrollable) */}
-        <div className="sidebar-scroll flex flex-col gap-6">
+        {/* Left Side: Stats, Insights & Planning (No Scroll) */}
+        <div className="sidebar-scroll flex flex-col gap-5">
+          {/* Priority 1: Critical System Context */}
           <BatteryMonitor />
           
-          {/* Gamification / Eco Score */}
+          {/* Priority 2: Actionable Navigation Directives */}
+          <BestChargingOption />
+
+          {/* Priority 3: Passive Metrics / Gamification */}
           <div className="glass-panel p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary bg-opacity-20 flex-center">
-                <Leaf size={20} className="text-primary" />
+              <div className="w-10 h-10 rounded-full bg-primary bg-opacity-20 flex-center shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                <Leaf size={18} className="text-primary" />
               </div>
               <div>
-                <h4 className="font-semibold m-0 text-sm">Eco Score</h4>
-                <p className="text-xs text-text-muted m-0">Top 15% efficiency</p>
+                <h4 className="font-semibold m-0 text-sm tracking-wide">Eco Score</h4>
+                <p className="text-[11px] text-text-muted m-0 uppercase tracking-wider mt-0.5">Top 15% efficiency</p>
               </div>
             </div>
-            <div className="text-2xl font-bold text-primary font-heading">
+            <div className="text-3xl font-bold text-primary font-heading tracking-tight">
               {ecoScore}
             </div>
           </div>
-
-          <BestChargingOption />
-          
-          <TripPlanner />
         </div>
 
-        {/* Right Side: Navigation Map */}
-        <div className="h-full w-full bg-dark relative border-l border-glass overflow-hidden">
-          {/* Subtle Live indicator overlaying map */}
-          <div className="absolute top-4 left-4 z-10 glass-panel px-4 py-2 flex items-center gap-3 shadow-lg">
-            <div>
-              <h3 className="text-sm font-bold m-0 tracking-wide text-white">Live EV Radar</h3>
-            </div>
-            {/* Live Indicator blink */}
-            <span className="relative flex h-3 w-3">
+        {/* Right Side: Split Navigation Layout */}
+        <div className="flex flex-col h-full w-full bg-dark border-l border-glass overflow-hidden relative">
+          
+          {/* Live indicator moved to corner of the map */}
+          <div className="absolute top-4 right-4 z-[50] glass-panel px-4 py-2 flex items-center gap-3 shadow-lg rounded-full">
+            <h3 className="text-[12px] font-bold m-0 tracking-wide text-white uppercase">Live EV Radar</h3>
+            <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+              <span className="relative inline-flex rounded-full h-full w-full bg-primary"></span>
             </span>
           </div>
-          <div className="w-full h-full">
+
+          {/* Section A: Stable Trip Planner Frame */}
+          <div className="w-full shrink-0 max-h-[380px] overflow-y-auto border-b border-glass p-6 bg-opacity-40 bg-dark z-20">
+             <div className="max-w-[700px]">
+               <TripPlanner />
+             </div>
+          </div>
+
+          {/* Section B: Responsive Navigation Map Container */}
+          <div className="flex-1 min-h-[300px] w-full relative z-10">
             <NavigationMap />
           </div>
         </div>

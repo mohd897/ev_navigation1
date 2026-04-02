@@ -16,49 +16,54 @@ const BestChargingOption = () => {
   };
 
   return (
-    <div className="glass-panel p-6 relative overflow-hidden group">
+    <div className="glass-panel p-5 relative overflow-hidden group">
       {/* Background glow effect */}
       <div className="absolute -right-10 -top-10 w-32 h-32 bg-primary rounded-full opacity-10 blur-3xl group-hover:opacity-20 transition-opacity duration-500"></div>
 
-      <div className="flex items-center gap-2 mb-4">
-        <div className="bg-primary bg-opacity-20 p-2 rounded-lg text-primary">
-          <Zap size={20} />
+      {/* Header */}
+      <div className="flex justify-between items-center mb-4">
+        <div className="flex items-center gap-2">
+          <Zap size={16} className="text-primary" />
+          <h3 className="font-bold text-[14px] text-white tracking-wide">Suggested Stop</h3>
         </div>
-        <h3 className="font-semibold text-lg">Smart Suggestion</h3>
+        <div className="text-[10px] text-primary bg-primary bg-opacity-20 px-2 py-[2px] rounded-full font-semibold uppercase tracking-wider">
+          Optimal
+        </div>
       </div>
-      
-      <p className="text-sm text-text-muted mb-4 line-clamp-2">
-        Based on your current {vehicle?.currentCharge}% charge and {vehicle?.brand}'s intake capacity, this is the most optimal stop.
-      </p>
 
-      <div className="bg-dark bg-opacity-50 border border-glass rounded-xl p-4 cursor-pointer hover:border-primary transition-colors">
+      {/* Main Card */}
+      <div className="bg-dark bg-opacity-40 rounded-xl p-4 transition-colors">
         <div className="flex justify-between items-start mb-3">
-          <h4 className="font-bold text-white">{bestCharger.name}</h4>
-          <span className="flex items-center text-xs font-semibold bg-primary bg-opacity-20 text-primary rounded px-2 py-1">
-            <Star size={12} fill="currentColor" className="mr-1"/> {bestCharger.rating}
+          <h4 className="font-bold text-white text-[13px]">{bestCharger.name}</h4>
+          <span className="flex items-center text-[10px] font-bold text-warning">
+            <Star size={10} fill="currentColor" className="mr-0.5"/> {bestCharger.rating}
           </span>
         </div>
         
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <Navigation size={14} className="text-accent" /> {bestCharger.distance}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[9px] text-text-muted uppercase tracking-wider">Distance</span>
+            <span className="flex items-center text-xs text-white font-semibold"><Navigation size={10} className="mr-1 text-accent" /> {bestCharger.distance}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <Zap size={14} className="text-warning" /> {bestCharger.power} (Ultra-Fast)
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[9px] text-text-muted uppercase tracking-wider">Power</span>
+            <span className="flex items-center text-xs text-white font-semibold"><Zap size={10} className="mr-1 text-warning" /> {bestCharger.power}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <Clock size={14} className="text-primary" /> {bestCharger.timeToCharge} to 80%
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[9px] text-text-muted uppercase tracking-wider">Est. Time</span>
+            <span className="flex items-center text-xs text-white font-semibold"><Clock size={10} className="mr-1 text-primary" /> +{bestCharger.timeToCharge}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <DollarSign size={14} className="text-text-main" /> {bestCharger.cost}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[9px] text-text-muted uppercase tracking-wider">Rate</span>
+            <span className="flex items-center text-xs text-white font-semibold"><DollarSign size={10} className="mr-1 text-text-main" /> {bestCharger.cost}</span>
           </div>
         </div>
 
         <button 
-          className="w-full btn btn-primary text-sm py-2"
+          className="w-full btn btn-primary text-xs py-2 shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary-rgb),0.5)]"
           onClick={() => {
             if (setActiveRoute && userLocation) {
-              setActiveRoute({
+               setActiveRoute({
                 id: 1, name: 'VoltCharge Fast Station A', lat: userLocation.lat + 0.015, lng: userLocation.lng + 0.02, power: '150kW', distance: '2.1 km', cost: '$0.35/kWh', rating: 4.8
               });
             }
