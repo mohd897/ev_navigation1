@@ -41,17 +41,17 @@ const BatteryMonitor = () => {
     return () => clearTimeout(trafficTimer);
   }, []);
 
-  // Simulate Battery Drop (1% every 4s for real-time feel)
+  // Simulate Battery Drop smoothly (e.g. 0.05% every 200ms = 1% every 4s)
   useEffect(() => {
     if (!vehicle) return;
 
     const interval = setInterval(() => {
       setVehicle((prev) => {
-        if (prev.currentCharge <= 0) return prev;
-        const newCharge = Math.max(0, prev.currentCharge - 1);
+        if (!prev || prev.currentCharge <= 0) return prev;
+        const newCharge = Math.max(0, prev.currentCharge - 0.05);
         return { ...prev, currentCharge: newCharge };
       });
-    }, 4000); 
+    }, 200); 
 
     // Simulate Terrain Changes
     const terrainInterval = setInterval(() => {
@@ -69,7 +69,7 @@ const BatteryMonitor = () => {
       clearInterval(interval);
       clearInterval(terrainInterval);
     };
-  }, [vehicle?.currentCharge]);
+  }, [vehicle?.brand, setVehicle]);
 
   // Smart Context-Aware Thresholds
   useEffect(() => {
@@ -82,8 +82,8 @@ const BatteryMonitor = () => {
       const nearestDist = (Math.random() * 3 + 1).toFixed(1);
       addAlert(
         currentDropValue <= 20 ? 'danger' : 'warning',
-        `Battery Drop Alert: ${currentDropValue}%`,
-        `Battery dropped to ${currentDropValue}%. Nearest available charger is ${nearestDist} km away.`
+        `Battery Drop Alert: ${Math.floor(currentDropValue)}%`,
+        `Battery dropped to ${Math.floor(currentDropValue)}%. Nearest available charger is ${nearestDist} km away.`
       );
       setLastAlertThreshold(currentThreshold);
     }
@@ -124,7 +124,7 @@ const BatteryMonitor = () => {
           </div>
           <div className="flex items-center gap-2 bg-dark bg-opacity-50 px-3 py-1.5 rounded-lg border border-glass">
             <span className="text-2xl font-bold font-heading" style={{ color: getBatteryColor(vehicle.currentCharge) }}>
-              {vehicle.currentCharge}%
+              {Math.floor(vehicle.currentCharge)}%
             </span>
             {vehicle.currentCharge > 50 ? <Battery size={20} color={getBatteryColor(vehicle.currentCharge)} className="opacity-80" /> : 
              vehicle.currentCharge > 20 ? <BatteryMedium size={20} color={getBatteryColor(vehicle.currentCharge)} className="opacity-80" /> : 
@@ -135,7 +135,7 @@ const BatteryMonitor = () => {
         {/* Progress Bar */}
         <div className="h-2 bg-dark bg-opacity-60 rounded-full overflow-hidden shadow-inner">
           <div 
-            className="h-full rounded-full transition-all duration-500 ease-out relative"
+            className="h-full rounded-full transition-all duration-300 ease-linear relative"
             style={{ 
               width: `${vehicle.currentCharge}%`, 
               backgroundColor: getBatteryColor(vehicle.currentCharge),
@@ -162,12 +162,18 @@ const BatteryMonitor = () => {
                <span className="text-xs font-semibold">{baseRange.toFixed(0)} km</span>
              </div>
              {terrainState.type !== 'flat' ? (
-                <div className={`text-[11px] font-semibold flex items-center gap-1 ${terrainState.type === 'downhill' ? 'text-primary' : 'text-danger'}`}>
-                  {terrainState.type === 'downhill' ? <Mountain size={12} /> : <Mountain size={12} className="rotate-180" />}
-                  {terrainState.type === 'downhill' ? `+${rangeDiff.toFixed(0)} km Regen` : `-${rangeDiff.toFixed(0)} km Draw`}
+                <div className="flex flex-col items-end">
+                  <div className={`text-[11px] font-semibold flex items-center gap-1 ${terrainState.type === 'downhill' ? 'text-primary' : 'text-danger'}`}>
+                    {terrainState.type === 'downhill' ? <Mountain size={12} /> : <Mountain size={12} className="rotate-180" />}
+                    {terrainState.type === 'downhill' ? `+${rangeDiff.toFixed(0)} km (downhill)` : `-${rangeDiff.toFixed(0)} km (uphill)`}
+                  </div>
+                  <span className="text-[8px] text-text-muted mt-1 uppercase tracking-wider opacity-70">Estimate based on terrain</span>
                 </div>
               ) : (
-                <div className="text-[11px] text-text-muted">Flat Terrain</div>
+                <div className="flex flex-col items-end">
+                  <div className="text-[11px] text-text-muted">Flat Terrain</div>
+                  <span className="text-[8px] text-text-muted mt-1 uppercase tracking-wider opacity-70">Estimate based on terrain</span>
+                </div>
               )}
           </div>
         </div>

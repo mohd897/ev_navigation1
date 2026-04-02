@@ -3,16 +3,13 @@ import { Star, Zap, Clock, DollarSign, Navigation } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 const BestChargingOption = () => {
-  const { vehicle, setActiveRoute, userLocation } = useAppContext();
+  const { vehicle, setActiveRoute, userLocation, tripPlan } = useAppContext();
   
-  // Mock logic to select the best charger based on distance + speed
-  const bestCharger = {
-    name: 'VoltCharge Fast Station A',
-    distance: '2.1 km',
-    power: '150kW',
-    cost: '$0.35/kWh',
-    rating: 4.8,
-    timeToCharge: vehicle?.type === 'bike' ? '25 min' : '45 min'
+  // Dynamic charger suggestion based on trip planner or default nearby
+  const bestCharger = tripPlan?.stops > 0 ? {
+    id: 3, name: 'SuperCharger Plaza C', distance: '4.2 km', power: '250kW', cost: '$0.40/kWh', rating: 4.9, timeToCharge: '20 min', lat: userLocation.lat + 0.025, lng: userLocation.lng - 0.015
+  } : {
+    id: 1, name: 'VoltCharge Fast Station A', distance: '2.1 km', power: '150kW', cost: '$0.35/kWh', rating: 4.8, timeToCharge: vehicle?.type === 'bike' ? '25 min' : '45 min', lat: userLocation.lat + 0.015, lng: userLocation.lng + 0.02
   };
 
   return (
@@ -24,10 +21,12 @@ const BestChargingOption = () => {
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2">
           <Zap size={16} className="text-primary" />
-          <h3 className="font-bold text-[14px] text-white tracking-wide">Suggested Stop</h3>
+          <h3 className="font-bold text-[14px] text-white tracking-wide">
+            {tripPlan?.stops > 0 ? "Trip Route Stop" : "Suggested Stop"}
+          </h3>
         </div>
         <div className="text-[10px] text-primary bg-primary bg-opacity-20 px-2 py-[2px] rounded-full font-semibold uppercase tracking-wider">
-          Optimal
+          {tripPlan?.stops > 0 ? "Required" : "Optimal"}
         </div>
       </div>
 
@@ -63,9 +62,7 @@ const BestChargingOption = () => {
           className="w-full btn btn-primary text-xs py-2 shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary-rgb),0.5)]"
           onClick={() => {
             if (setActiveRoute && userLocation) {
-               setActiveRoute({
-                id: 1, name: 'VoltCharge Fast Station A', lat: userLocation.lat + 0.015, lng: userLocation.lng + 0.02, power: '150kW', distance: '2.1 km', cost: '$0.35/kWh', rating: 4.8
-              });
+               setActiveRoute(bestCharger);
             }
           }}
         >

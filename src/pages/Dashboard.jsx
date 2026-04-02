@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAppContext } from '../context/AppContext';
 import BatteryMonitor from '../components/BatteryMonitor';
 import NavigationMap from '../components/NavigationMap';
 import BestChargingOption from '../components/BestChargingOption';
 import TripPlanner from '../components/TripPlanner';
+import VoiceAgentWidget from '../components/VoiceAgentWidget';
 import { LogOut, Zap, AlertTriangle, Leaf, Navigation } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,6 +19,15 @@ const Dashboard = () => {
   };
 
   const isEmergency = vehicle?.currentCharge <= 20;
+
+  useEffect(() => {
+    if (isEmergency && setActiveRoute && userLocation) {
+      // Auto route to nearest charger
+      setActiveRoute({
+        id: 4, name: 'City Grid Charge D', lat: userLocation.lat - 0.01, lng: userLocation.lng - 0.02, power: '22kW', distance: '1.8 km', cost: 'Free', rating: 3.9
+      });
+    }
+  }, [isEmergency, setActiveRoute, userLocation]);
 
   return (
     <div className="h-full flex flex-col bg-bg-dark">
@@ -128,6 +138,9 @@ const Dashboard = () => {
           </div>
         </div>
       </main>
+      
+      {/* Floating AI Voice Agent */}
+      <VoiceAgentWidget />
     </div>
   );
 };

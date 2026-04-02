@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleMap, useJsApiLoader, Marker, InfoWindow, DirectionsRenderer } from '@react-google-maps/api';
-import { Navigation, Star, BatteryCharging, ChevronRight } from 'lucide-react';
+import { Navigation, Star, BatteryCharging, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 const containerStyle = { width: '100%', height: '100%', borderRadius: '16px' };
@@ -8,6 +8,7 @@ const containerStyle = { width: '100%', height: '100%', borderRadius: '16px' };
 const mapOptions = {
   disableDefaultUI: true,
   zoomControl: true,
+  fullscreenControl: true,
   styles: [
     { elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
     { elementType: 'labels.text.stroke', stylers: [{ color: '#1e293b' }] },
@@ -28,15 +29,15 @@ const NavigationMap = () => {
   const [selectedStation, setSelectedStation] = useState(null);
   const [directions, setDirections] = useState(null);
 
-  const apiKey = "AIzaSyAUPiIkkoXeo-Cv9IaQaUYLUKUDvnwlbj8";
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
   // 5. Validate that the API key is being correctly read (temporary console.log)
   console.log("Google Maps API Key detected:", apiKey ? "Loaded successfully" : "Missing");
 
-  // 6. Ensure the Google Maps API is loaded cautiously
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: apiKey || "", // Prevents crash if undefined, UI handles it gracefully
+    googleMapsApiKey: apiKey,
+    libraries: ['places'],
   });
 
   // 4. Log meaningful errors in the console if the API fails to load
@@ -49,28 +50,48 @@ const NavigationMap = () => {
     }
   }, [apiKey, loadError]);
 
-  // Real-time auto-refresh stations logic mock
-  const [stations] = useState(() => {
-    if (!userLocation) return [];
-    return [
-      { id: 1, name: 'VoltCharge Fast Station A', lat: userLocation.lat + 0.015, lng: userLocation.lng + 0.02, power: '150kW', distance: '2.1 km', cost: '$0.35/kWh', rating: 4.8 },
-      { id: 2, name: 'EcoCharge Hub B', lat: userLocation.lat - 0.02, lng: userLocation.lng + 0.01, power: '50kW', distance: '3.5 km', cost: '$0.28/kWh', rating: 4.2 },
-      { id: 3, name: 'SuperCharger Plaza C', lat: userLocation.lat + 0.025, lng: userLocation.lng - 0.015, power: '250kW', distance: '4.2 km', cost: '$0.40/kWh', rating: 4.9 },
-      { id: 4, name: 'City Grid Charge D', lat: userLocation.lat - 0.01, lng: userLocation.lng - 0.02, power: '22kW', distance: '1.8 km', cost: 'Free', rating: 3.9 },
-    ];
-  });
+  // Real-time EV Stations utilizing Places API
+  const [stations, setStations] = useState([]);
+
+  useEffect(() => {
+    if (map && isLoaded && userLocation) {
+      const placesService = new window.google.maps.places.PlacesService(map);
+      const request = {
+        location: userLocation,
+        radius: '10000', // 10km radius search
+        keyword: 'EV charging station',
+      };
+
+      placesService.nearbySearch(request, (results, status) => {
+        if (status === window.google.maps.places.PlacesServiceStatus.OK && results) {
+          const fetchedStations = results.map((place, index) => ({
+            id: place.place_id,
+            name: place.name,
+            lat: place.geometry.location.lat(),
+            lng: place.geometry.location.lng(),
+            power: index % 2 === 0 ? '150kW' : '50kW', // Mock basic power tier
+            distance: 'Nearby', 
+            cost: place.rating > 4 ? '$0.35/kWh' : '$0.28/kWh', 
+            rating: place.rating || 4.2
+          }));
+          setStations(fetchedStations.slice(0, 8)); // Top 8 nearby chargers
+        }
+      });
+    }
+  }, [map, isLoaded, userLocation]);
 
   const calculateRoute = (station) => {
-    if (!window.google) return;
-    const directionsService = new window.google.maps.DirectionsService();
+    const google = window.google;
+    if (!google) return;
+    const directionsService = new google.maps.DirectionsService();
     directionsService.route(
       {
         origin: userLocation,
         destination: { lat: station.lat, lng: station.lng },
-        travelMode: window.google.maps.TravelMode.DRIVING,
+        travelMode: google.maps.TravelMode.DRIVING,
       },
       (result, status) => {
-        if (status === window.google.maps.DirectionsStatus.OK) {
+        if (status === google.maps.DirectionsStatus.OK) {
           setDirections(result);
           setSelectedStation(station);
         }
@@ -79,7 +100,8 @@ const NavigationMap = () => {
   };
 
   useEffect(() => {
-    if (activeRoute && window.google && isLoaded) {
+    const google = window.google;
+    if (activeRoute && google && isLoaded) {
       calculateRoute(activeRoute);
       if (setActiveRoute) {
         setActiveRoute(null);
@@ -89,16 +111,17 @@ const NavigationMap = () => {
 
   // AI Trip Planner Listener
   useEffect(() => {
-    if (tripPlan && window.google && isLoaded) {
-      const directionsService = new window.google.maps.DirectionsService();
+    const google = window.google;
+    if (tripPlan && google && isLoaded) {
+      const directionsService = new google.maps.DirectionsService();
       directionsService.route(
         {
           origin: userLocation,
           destination: tripPlan.destination,
-          travelMode: window.google.maps.TravelMode.DRIVING,
+          travelMode: google.maps.TravelMode.DRIVING,
         },
         (result, status) => {
-          if (status === window.google.maps.DirectionsStatus.OK) {
+          if (status === google.maps.DirectionsStatus.OK) {
             setDirections(result);
             setSelectedStation(null); // Just show the route without specific charging station pop-up
           }
